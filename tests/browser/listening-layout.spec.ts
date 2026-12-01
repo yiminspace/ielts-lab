@@ -63,7 +63,10 @@ const questions = [
     },
     answerJson: labels.map((_, index) => ({
       correctValue: "1",
-      explain: "Original explanation.",
+      explain:
+        index === 0
+          ? "Original explanation. Listen for “Monthly membership” and “register by email”. “conversation club” is outside this range."
+          : "Original explanation.",
       ...(index === 0
         ? { sentenceList: [2, 4], positionSentence: "monthly membership" }
         : {}),
@@ -294,6 +297,17 @@ test("listening review underlines evidence across lines, jumps to notes and retr
   await expect(panel.locator(".exam-evidence-note")).toHaveCount(0);
   await expect(panel.locator("#line-1.located")).toContainText("第 15 题依据");
   await expect(panel.locator("#line-1")).toBeInViewport();
+  await expect(panel.locator("u")).toHaveText([
+    "monthly membership",
+    "register by email",
+  ]);
+  const sourceLinks = page.getByRole("navigation", { name: "跳到解析引用" });
+  await expect(sourceLinks.getByRole("button")).toHaveText([
+    "原文 · 00:05",
+    "原文 · 00:13",
+  ]);
+  await sourceLinks.getByRole("button", { name: "原文 · 00:13" }).click();
+  await expect(panel.locator("#line-3.located")).toBeInViewport();
   await expect(selected).toHaveCount(3);
   await expect(dots).toHaveCount(3);
   for (const index of [1, 2, 3]) {
@@ -310,12 +324,14 @@ test("listening review underlines evidence across lines, jumps to notes and retr
   await page.getByRole("button", { name: "收起第 15 题解析" }).click();
   await expect(selected).toHaveCount(3);
   await expect(panel.locator(".located")).toHaveCount(0);
+  await expect(panel.locator("u")).toHaveCount(0);
   await page.getByRole("button", { name: "查看第 15 题解析" }).click();
   await expect(panel.locator("#line-1.located")).toBeVisible();
   await page.getByRole("button", { name: "查看第 16 题解析" }).click();
   await expect(selected).toHaveCount(0);
   await expect(dots).toHaveCount(0);
   await expect(panel.locator(".located")).toHaveCount(0);
+  await expect(sourceLinks).toHaveCount(0);
   expect(calls).toBe(3);
 });
 
