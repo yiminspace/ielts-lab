@@ -61,9 +61,12 @@ const questions = [
       optionsImgSrc: "/media/original-layout-map.svg",
       questionsContent: `<div>${labels.map((label, index) => `&nbsp;${index + 15} ${label} ......`).join("<br>")}</div>`,
     },
-    answerJson: labels.map(() => ({
+    answerJson: labels.map((_, index) => ({
       correctValue: "1",
       explain: "Original explanation.",
+      ...(index === 0
+        ? { sentenceList: [2, 4], positionSentence: "monthly membership" }
+        : {}),
     })),
   },
 ];
@@ -280,9 +283,39 @@ test("listening review underlines evidence across lines, jumps to notes and retr
   await expect(panel.locator(".exam-evidence-note")).toHaveCount(0);
   await page.getByRole("button", { name: "查看第 11–12 题解析" }).click();
   await expect(selected).toHaveCount(4);
+  await page.getByRole("button", { name: "收起原文", exact: true }).click();
+  const player = page.locator('audio[aria-label="听力录音"]');
+  const timeBeforeMap = await player.evaluate(
+    (node: HTMLAudioElement) => node.currentTime,
+  );
   await page.getByRole("button", { name: "查看第 15 题解析" }).click();
   await expect(page.getByText("Original explanation.").first()).toBeVisible();
-  await expect(panel.getByText(/第 15 题 · AI 解析/)).toHaveCount(0);
+  await expect(panel.locator(".exam-evidence-status")).toHaveCount(0);
+  await expect(panel.locator(".exam-evidence-note")).toHaveCount(0);
+  await expect(panel.locator("#line-1.located")).toContainText("第 15 题依据");
+  await expect(panel.locator("#line-1")).toBeInViewport();
+  await expect(selected).toHaveCount(3);
+  await expect(dots).toHaveCount(3);
+  for (const index of [1, 2, 3]) {
+    await expect(
+      page.locator(".exam-segment-options input").nth(index),
+    ).toBeChecked();
+    await expect(page.locator(".exam-segment-dot").nth(index)).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  }
+  await expect(player).toHaveJSProperty("paused", true);
+  await expect(player).toHaveJSProperty("currentTime", timeBeforeMap);
+  await page.getByRole("button", { name: "收起第 15 题解析" }).click();
+  await expect(selected).toHaveCount(3);
+  await expect(panel.locator(".located")).toHaveCount(0);
+  await page.getByRole("button", { name: "查看第 15 题解析" }).click();
+  await expect(panel.locator("#line-1.located")).toBeVisible();
+  await page.getByRole("button", { name: "查看第 16 题解析" }).click();
+  await expect(selected).toHaveCount(0);
+  await expect(dots).toHaveCount(0);
+  await expect(panel.locator(".located")).toHaveCount(0);
   expect(calls).toBe(3);
 });
 

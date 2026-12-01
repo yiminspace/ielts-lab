@@ -545,14 +545,23 @@ function ExamSession({
     [data.listenDetail, duration],
   );
   const reviewRow = rows.find((row) => row.id === reviewRowId);
+  const aiReviewRow =
+    reviewRow &&
+    supportsTranscriptEvidence(
+      reviewRow,
+      groups[Number(reviewRow.id.split(":")[0])],
+    )
+      ? reviewRow
+      : undefined;
+  const aiReviewRowId = aiReviewRow?.id;
   const transcriptSource = data.listenDetail;
   useEffect(() => {
-    if (!submitted || !reviewRowId) return;
+    if (!submitted || !aiReviewRowId) return;
     const request = new AbortController();
     void (async () => {
       try {
         const response = await fetch(
-          `/api/items/${encodeURIComponent(item.id)}/listening-review/${encodeURIComponent(reviewRowId)}`,
+          `/api/items/${encodeURIComponent(item.id)}/listening-review/${encodeURIComponent(aiReviewRowId)}`,
           { method: "POST", signal: request.signal },
         );
         if (!response.ok) throw new Error("Listening review unavailable");
@@ -575,10 +584,10 @@ function ExamSession({
       }
     })();
     return () => request.abort();
-  }, [item.id, transcriptSource, reviewRetry, reviewRowId, submitted]);
+  }, [item.id, transcriptSource, reviewRetry, aiReviewRowId, submitted]);
   useEffect(() => {
     const evidence = listeningReview?.evidence;
-    if (!reviewRow || !evidence?.length) return;
+    if (!aiReviewRow || !evidence?.length) return;
     selectReviewSegments(evidence.map((entry) => entry.line));
     const first = evidence.reduce((best, entry) =>
       entry.kind === "correct" &&
@@ -586,8 +595,8 @@ function ExamSession({
         ? entry
         : best,
     );
-    setTranscriptTarget({ index: first.line, number: reviewRow.number });
-  }, [listeningReview, reviewRow?.number]);
+    setTranscriptTarget({ index: first.line, number: aiReviewRow.number });
+  }, [listeningReview, aiReviewRow]);
   const currentLine = lines.findIndex(
     (line, i) =>
       audioTime >= line.start &&
@@ -1017,11 +1026,11 @@ function ExamSession({
     if (!grade) return null;
     const result = grade.results.find((r) => r.id === row.id);
     const status = result?.status || "manual";
+    const transcriptReview = listening && lines.length > 0;
     const inlineReview =
-      listening &&
-      lines.length > 0 &&
+      transcriptReview &&
       supportsTranscriptEvidence(row, groups[Number(row.id.split(":")[0])]);
-    const expanded = inlineReview
+    const expanded = transcriptReview
       ? reviewRowId === row.id
       : openSolutions.includes(row.id);
     const expected = compactAnswer(row);
@@ -1106,18 +1115,28 @@ function ExamSession({
             aria-controls={`solution-${row.id}`}
             onClick={() => {
               setActive(row.id);
-              if (inlineReview) {
+              if (transcriptReview) {
                 setReviewRowId(expanded ? null : row.id);
                 setListeningReview(null);
                 setReviewError(false);
-                const index = resolveSolutionLine(row.solution, lines);
+                const anchor = resolveSolutionLine(row.solution, lines);
+                const indices = [anchor];
+                // Diagram questions use saved sentence ranges without asking AI.
+                if (!inlineReview && Array.isArray(row.solution.sentenceList)) {
+                  for (const number of row.solution.sentenceList) {
+                    indices.push(
+                      resolveSolutionLine({ sentenceList: [number] }, lines),
+                    );
+                  }
+                }
+                const valid = indices.filter((index) => index >= 0);
                 setTranscriptTarget(
-                  !expanded && index >= 0
-                    ? { index, number: row.number }
+                  !expanded && valid.length
+                    ? { index: Math.min(...valid), number: row.number }
                     : null,
                 );
                 if (!expanded) {
-                  selectReviewSegments(index >= 0 ? [index] : []);
+                  selectReviewSegments(valid);
                   setTranscriptOpen(true);
                 }
                 return;
@@ -2052,12 +2071,12 @@ function ExamSession({
                     : "文字可拖选，点 ▶ 开始精听"}
                 </small>
               </div>
-              {submitted && reviewRow && (
+              {submitted && aiReviewRow && (
                 <div className="exam-evidence-status" aria-live="polite">
                   <strong>
-                    第 {reviewRow.number}
-                    {reviewRow.endNumber > reviewRow.number
-                      ? `–${reviewRow.endNumber}`
+                    第 {aiReviewRow.number}
+                    {aiReviewRow.endNumber > aiReviewRow.number
+                      ? `–${aiReviewRow.endNumber}`
                       : ""}{" "}
                     题 · AI 解析
                   </strong>
