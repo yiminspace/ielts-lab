@@ -395,14 +395,40 @@ for (const width of [1440, 390]) {
     });
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/#/item/demo-listening");
-    await page.getByRole("button", { name: "交卷检查", exact: true }).click();
-    await page.getByRole("button", { name: "确认交卷", exact: true }).click();
     const first = page.locator(".exam-choice-question").first();
     const second = page.locator(".exam-choice-question").nth(1);
+    await first.getByRole("checkbox").nth(2).check();
+    await page.getByRole("button", { name: "交卷检查", exact: true }).click();
+    await page.getByRole("button", { name: "确认交卷", exact: true }).click();
+    const openExplanation = first.getByRole("button", {
+      name: "查看第 11–12 题解析",
+      exact: true,
+    });
+    const showAttempt = first.getByRole("button", {
+      name: "显示第 11–12 题的作答",
+      exact: true,
+    });
+    const hideAttempt = first.getByRole("button", {
+      name: "隐藏第 11–12 题的作答",
+      exact: true,
+    });
     const toggle = first.getByRole("button", {
       name: "显示第 11–12 题答案",
       exact: true,
     });
+    await openExplanation.click();
+    await expect(showAttempt).toHaveAccessibleDescription("");
+    await expect(showAttempt.locator("strong")).toHaveCSS(
+      "filter",
+      "blur(5px)",
+    );
+    await expect(showAttempt.locator("strong")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    await showAttempt.click();
+    await expect(hideAttempt).toHaveAccessibleDescription("C");
+    await expect(hideAttempt.locator("strong")).toHaveCSS("filter", "none");
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await expect(toggle).toHaveAccessibleDescription("");
     await expect(toggle.locator("strong")).toHaveCSS("filter", "blur(5px)");
@@ -413,6 +439,11 @@ for (const width of [1440, 390]) {
     await expect(
       first.locator(".exam-choice-correct, .exam-choice-verdict"),
     ).toHaveCount(0);
+    await hideAttempt.press("Space");
+    await expect(showAttempt.locator("strong")).toHaveCSS(
+      "filter",
+      "blur(5px)",
+    );
     await toggle.click();
     const hide = first.getByRole("button", {
       name: "隐藏第 11–12 题答案",
@@ -422,6 +453,7 @@ for (const width of [1440, 390]) {
     await expect(hide).toHaveAccessibleDescription("A, B");
     await expect(hide.locator("strong")).toHaveText("A, B");
     await expect(hide.locator("strong")).toHaveCSS("filter", "none");
+    await expect(showAttempt).toHaveAttribute("aria-pressed", "false");
     await expect(first.locator(".exam-choice-correct")).toHaveCount(2);
     await expect(
       second.locator(".exam-choice-correct, .exam-choice-verdict"),
@@ -435,6 +467,13 @@ for (const width of [1440, 390]) {
     await toggle.press("Enter");
     await expect(hide).toHaveAttribute("aria-pressed", "true");
     await expect(hide).toHaveAccessibleDescription("A, B");
+    await showAttempt.press("Enter");
+    await first.getByRole("button", { name: "收起第 11–12 题解析" }).click();
+    await openExplanation.click();
+    await expect(showAttempt.locator("strong")).toHaveCSS(
+      "filter",
+      "blur(5px)",
+    );
     await expect(page.locator(".practice-frame")).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -454,5 +493,10 @@ for (const width of [1440, 390]) {
     await expect(
       first.locator(".exam-choice-correct, .exam-choice-verdict"),
     ).toHaveCount(0);
+    await openExplanation.click();
+    await expect(showAttempt.locator("strong")).toHaveCSS(
+      "filter",
+      "blur(5px)",
+    );
   });
 }
