@@ -3,6 +3,7 @@ import {
   createElement,
   Fragment,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -99,6 +100,64 @@ function clock(seconds: number) {
   return `${Math.floor(s / 60)
     .toString()
     .padStart(2, "0")}:${(s % 60).toString().padStart(2, "0")}`;
+}
+
+function AnswerToggle({
+  label,
+  value,
+  revealed,
+  onToggle,
+}: {
+  label: string;
+  value: string;
+  revealed: boolean;
+  onToggle: () => void;
+}) {
+  const valueId = useId();
+  return (
+    <button
+      type="button"
+      className="exam-answer-toggle"
+      aria-label={`${revealed ? "隐藏" : "显示"}${label}`}
+      aria-pressed={revealed}
+      aria-describedby={revealed ? valueId : undefined}
+      onClick={onToggle}
+    >
+      <strong
+        id={valueId}
+        className={revealed ? undefined : "exam-answer-concealed"}
+        aria-hidden={!revealed}
+      >
+        {value}
+      </strong>
+      <small>{revealed ? "点击隐藏" : "点击查看"}</small>
+    </button>
+  );
+}
+
+function ReviewAttemptAnswer({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  const [revealed, setRevealed] = useState(false);
+  return (
+    <p>
+      你的答案：
+      {value ? (
+        <AnswerToggle
+          label={`${label}的作答`}
+          value={value}
+          revealed={revealed}
+          onToggle={() => setRevealed((shown) => !shown)}
+        />
+      ) : (
+        <strong>未作答</strong>
+      )}
+    </p>
+  );
 }
 
 /** Parse sanitized rich text into React nodes so blanks remain in their original table or sentence. */
@@ -1019,33 +1078,18 @@ function ExamSession({
                     : "正确答案"}
                 ：
               </span>
-              <button
-                type="button"
-                className="exam-answer-toggle"
-                aria-label={`${answerRevealed ? "隐藏" : "显示"}${label}答案`}
-                aria-pressed={answerRevealed}
-                aria-describedby={
-                  answerRevealed ? `answer-value-${row.id}` : undefined
-                }
-                onClick={() =>
+              <AnswerToggle
+                label={`${label}答案`}
+                value={expected.primary || "未提供"}
+                revealed={answerRevealed}
+                onToggle={() =>
                   setRevealedAnswers((old) =>
                     old.includes(row.id)
                       ? old.filter((id) => id !== row.id)
                       : [...old, row.id],
                   )
                 }
-              >
-                <strong
-                  id={`answer-value-${row.id}`}
-                  className={
-                    answerRevealed ? undefined : "exam-answer-concealed"
-                  }
-                  aria-hidden={!answerRevealed}
-                >
-                  {expected.primary || "未提供"}
-                </strong>
-                <small>{answerRevealed ? "点击隐藏" : "点击查看"}</small>
-              </button>
+              />
             </span>
           </>
         )}
@@ -1116,12 +1160,10 @@ function ExamSession({
     );
     const details = expanded ? (
       <div className="exam-solution-body" id={`solution-${row.id}`}>
-        <p>
-          你的答案：
-          <strong>
-            {displayAnswer(row, answers[row.id] ?? "") || "未作答"}
-          </strong>
-        </p>
+        <ReviewAttemptAnswer
+          label={label}
+          value={displayAnswer(row, answers[row.id] ?? "")}
+        />
         {result?.reason && <p className="exam-unavailable">{result.reason}</p>}
         {expected.alternatives.length > 0 && (
           <p>其他可接受答案：{expected.alternatives.join(" / ")}</p>
