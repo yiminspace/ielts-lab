@@ -52,6 +52,8 @@ import {
 import PracticeFrame from "./PracticeFrame";
 import { diagramMatchingMatrix } from "../lib/practice-matching.mjs";
 import {
+  savedListeningLines,
+  savedListeningQuotes,
   TranscriptEvidence,
   type ListeningReview,
 } from "../lib/listening-review";
@@ -554,6 +556,17 @@ function ExamSession({
       ? reviewRow
       : undefined;
   const aiReviewRowId = aiReviewRow?.id;
+  const sourceQuotes = useMemo(
+    () =>
+      reviewRow && !aiReviewRow
+        ? savedListeningQuotes(
+            reviewRow.solution.explain,
+            lines,
+            savedListeningLines(reviewRow.solution, lines),
+          )
+        : null,
+    [reviewRow, aiReviewRow, lines],
+  );
   const transcriptSource = data.listenDetail;
   useEffect(() => {
     if (!submitted || !aiReviewRowId) return;
@@ -1119,17 +1132,11 @@ function ExamSession({
                 setReviewRowId(expanded ? null : row.id);
                 setListeningReview(null);
                 setReviewError(false);
-                const anchor = resolveSolutionLine(row.solution, lines);
-                const indices = [anchor];
-                // Diagram questions use saved sentence ranges without asking AI.
-                if (!inlineReview && Array.isArray(row.solution.sentenceList)) {
-                  for (const number of row.solution.sentenceList) {
-                    indices.push(
-                      resolveSolutionLine({ sentenceList: [number] }, lines),
-                    );
-                  }
-                }
-                const valid = indices.filter((index) => index >= 0);
+                const valid = inlineReview
+                  ? [resolveSolutionLine(row.solution, lines)].filter(
+                      (index) => index >= 0,
+                    )
+                  : savedListeningLines(row.solution, lines);
                 setTranscriptTarget(
                   !expanded && valid.length
                     ? { index: Math.min(...valid), number: row.number }
@@ -1208,6 +1215,22 @@ function ExamSession({
             ))}
           </nav>
         ) : null}
+        {!inlineReview && !!sourceQuotes?.size && (
+          <nav className="exam-evidence-links" aria-label="跳到解析引用">
+            {[...sourceQuotes.keys()].map((index) => (
+              <button
+                className="exam-small"
+                key={index}
+                onClick={() => {
+                  setTranscriptOpen(true);
+                  setTranscriptTarget({ index, number: row.number });
+                }}
+              >
+                原文 · {clock(lines[index].start)}
+              </button>
+            ))}
+          </nav>
+        )}
         <RichText html={row.solution.explain || "此题未保存详细解析。"} />
         {row.solution.keywords && (
           <details>
@@ -2149,8 +2172,9 @@ function ExamSession({
                             evidence={
                               listeningReview?.evidence.filter(
                                 (entry) => entry.line === i,
-                              ) || []
+                              ) ?? []
                             }
+                            sourceQuotes={sourceQuotes?.get(i)}
                           />
                         </span>
                         {translation && line.translation && (
