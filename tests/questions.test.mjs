@@ -43,6 +43,11 @@ test("two-part blanks require both answers, allow reversed order, and preserve o
 test("ambiguous multi-separator standard answer requests manual review", () => {
   const row = group("0", {}, ["dates|times/times|dates"]).rows[0];
   assert.equal(assessRow(row, "dates").status, "manual");
+  for (const malformed of ["morning|", "|evening", "morning| / "]) {
+    const emptyPart = group("0", {}, [malformed]).rows[0];
+    assert.equal(emptyPart.supported, false);
+    assert.equal(assessRow(emptyPart, ["morning", "evening"]).status, "manual");
+  }
 });
 test("single-choice and judgment answers use zero-based option indices", () => {
   const q = {
@@ -85,6 +90,8 @@ test("multi-select has unordered, unique selection and bounded partial credit pe
   assert.equal(assessRow(row, ["1", "1"]).earned, 1);
   assert.equal(assessRow(row, ["0", "1", "2", "3"]).earned, 0);
   assert.equal(gradeGroups([g], { [row.id]: ["3", "1"] }).total, 2);
+  const duplicateKey = group("2", q, [[1, 1]], 23, 2).rows[0];
+  assert.equal(assessRow(duplicateKey, ["1"]).status, "manual");
 });
 test("matching supports Roman labels while storing indices independently", () => {
   const row = group(

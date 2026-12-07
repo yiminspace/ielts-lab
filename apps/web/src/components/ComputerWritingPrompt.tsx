@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import DOMPurify from "dompurify";
+import { sanitizeStudyHtml } from "../lib/content";
 import {
   writingHighlightRanges,
   type WritingHighlight,
@@ -22,14 +22,8 @@ export default function ComputerWritingPrompt({
 }) {
   const container = useRef<HTMLDivElement>(null);
   const content = useMemo(() => {
-    // Keep the same sanitisation policy as RichText. Highlight wrappers only
-    // contain text nodes; saved offsets never become HTML or attributes.
-    const safe = DOMPurify.sanitize(String(html || ""), {
-      FORBID_TAGS: ["style", "script", "iframe", "form", "input", "button"],
-      FORBID_ATTR: ["style"],
-      ALLOWED_URI_REGEXP:
-        /^(?:\/(?!\/)|#|data:image\/(?:png|jpeg|webp);base64,)/i,
-    });
+    // Highlight wrappers only contain text nodes; saved offsets never become HTML or attributes.
+    const safe = sanitizeStudyHtml(html);
     const ranges = writingHighlightRanges(marks);
     if (!ranges.length) return safe;
     const body = document.createElement("div");

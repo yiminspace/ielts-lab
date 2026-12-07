@@ -17,6 +17,29 @@ export function mediaUrl(item: StudyItem, source?: string): string {
     ? source
     : "";
 }
+const STUDY_HTML_POLICY = {
+  FORBID_TAGS: [
+    "script",
+    "style",
+    "iframe",
+    "object",
+    "embed",
+    "form",
+    "input",
+    "button",
+    "audio",
+    "video",
+    "source",
+  ],
+  FORBID_ATTR: ["style", "srcset"],
+  ALLOWED_URI_REGEXP: /^(?:\/(?!\/)|#|data:image\/(?:png|jpeg|webp);base64,)/i,
+};
+
+/** Single sanitization policy for all study, exam, and writing prompt HTML. */
+export function sanitizeStudyHtml(html: unknown): string {
+  return DOMPurify.sanitize(String(html || ""), STUDY_HTML_POLICY);
+}
+
 export function RichText({
   html,
   className = "",
@@ -28,12 +51,7 @@ export function RichText({
     <div
       className={"rich-text " + className}
       dangerouslySetInnerHTML={{
-        __html: DOMPurify.sanitize(String(html || ""), {
-          FORBID_TAGS: ["style", "script", "iframe", "form", "input", "button"],
-          FORBID_ATTR: ["style"],
-          ALLOWED_URI_REGEXP:
-            /^(?:\/(?!\/)|#|data:image\/(?:png|jpeg|webp);base64,)/i,
-        }),
+        __html: sanitizeStudyHtml(html),
       }}
     />
   );

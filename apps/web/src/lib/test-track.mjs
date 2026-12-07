@@ -9,6 +9,7 @@ const sharedKinds = new Set([
   "courses",
 ]);
 const tracks = new Set(["academic", "general", "shared", "unclassified"]);
+export const TEST_TRACKS = Object.freeze([...tracks]);
 
 function labelTracks(value) {
   if (typeof value !== "string") return [];
