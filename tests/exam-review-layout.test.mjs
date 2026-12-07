@@ -51,7 +51,11 @@ function renderTree(nodes, feedback = (index) => index, expandedReviews = []) {
     require: (name) => {
       if (name === "dompurify")
         return { default: { sanitize: (html) => html } };
-      if (name === "../lib/content") return { mediaUrl: () => "" };
+      if (name === "../lib/content")
+        return {
+          mediaUrl: () => "",
+          sanitizeStudyHtml: (html) => String(html ?? ""),
+        };
       // This renderer exercises only original question trees. Daily's network
       // observer is covered by its real-browser/API suite and stays inert here.
       if (name === "./DailyWorkspace")

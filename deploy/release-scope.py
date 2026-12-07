@@ -10,7 +10,11 @@ import subprocess
 import urllib.request
 
 SHA = re.compile(r"[0-9a-f]{40}")
-SHARED_API = {"apps/web/src/lib/questions.mjs", "apps/web/src/lib/test-track.mjs"}
+SHARED_API = {
+    "apps/web/src/lib/question-review.mjs",
+    "apps/web/src/lib/questions.mjs",
+    "apps/web/src/lib/test-track.mjs",
+}
 
 
 def path_kind(path):

@@ -11,7 +11,6 @@ import {
   type ReactNode,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import DOMPurify from "dompurify";
 import {
   Bookmark,
   Check,
@@ -27,7 +26,7 @@ import {
   X,
 } from "lucide-react";
 import type { Attempt, StudyItem } from "../types";
-import { mediaUrl, RichText, textOf } from "../lib/content";
+import { mediaUrl, RichText, sanitizeStudyHtml, textOf } from "../lib/content";
 import { getProgress, recordAttempt, saveDraft } from "../lib/progress";
 import {
   answerQuotes,
@@ -78,25 +77,6 @@ const statusText: Record<string, string> = {
   partial: "部分正确",
   manual: "待人工核对",
 };
-const sanitizeExamHtml = (html: unknown) =>
-  DOMPurify.sanitize(String(html || ""), {
-    FORBID_TAGS: [
-      "script",
-      "style",
-      "iframe",
-      "object",
-      "embed",
-      "form",
-      "input",
-      "button",
-      "audio",
-      "video",
-      "source",
-    ],
-    FORBID_ATTR: ["style", "srcset"],
-    ALLOWED_URI_REGEXP:
-      /^(?:\/(?!\/)|#|data:image\/(?:png|jpeg|webp);base64,)/i,
-  });
 function clock(seconds: number) {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)
@@ -179,7 +159,7 @@ function HtmlContent({
   className?: string;
 }) {
   const root = useMemo(() => {
-    const safe = sanitizeExamHtml(html);
+    const safe = sanitizeStudyHtml(html);
     const body = document.createElement("div");
     body.innerHTML = safe;
     return body;
@@ -646,7 +626,7 @@ function ExamSession({
   const locatedHighlights = useMemo(() => {
     if (!focusQuotes.length) return [];
     const original = document.createElement("div");
-    original.innerHTML = sanitizeExamHtml(data.passagesContent);
+    original.innerHTML = sanitizeStudyHtml(data.passagesContent);
     const content = original.textContent || "";
     return focusQuotes.flatMap((text, i) => {
       const start = content.indexOf(text);

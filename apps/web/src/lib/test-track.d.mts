@@ -1,5 +1,7 @@
 import type { LibraryItem, TestTrack } from "../types";
 
+export const TEST_TRACKS: readonly TestTrack[];
+
 export function testTrackEvidence(
   item: Partial<LibraryItem>,
   metadata?: Record<string, unknown>,

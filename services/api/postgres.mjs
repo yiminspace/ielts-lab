@@ -8,7 +8,7 @@ const entityBuckets = new Set([
   "settings",
   "practice_sessions",
 ]);
-const userTables = [
+export const userTables = [
   ...entityBuckets,
   "attempts",
   "recordings",

@@ -12,7 +12,6 @@ import {
   type MouseEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-import DOMPurify from "dompurify";
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,7 +25,7 @@ import {
   X,
 } from "lucide-react";
 import type { StudyItem } from "../types";
-import { mediaUrl, textOf } from "../lib/content";
+import { mediaUrl, sanitizeStudyHtml, textOf } from "../lib/content";
 import {
   getProgress,
   recordAttempt,
@@ -102,25 +101,6 @@ type Session = {
 };
 type Screen = "setup" | "active" | "submission" | "complete";
 type Modal = "options" | "contrast" | "text" | "help" | "exit" | null;
-const safeHTML = (html: unknown) =>
-  DOMPurify.sanitize(String(html || ""), {
-    FORBID_TAGS: [
-      "script",
-      "style",
-      "iframe",
-      "object",
-      "embed",
-      "form",
-      "input",
-      "button",
-      "audio",
-      "video",
-      "source",
-    ],
-    FORBID_ATTR: ["style", "srcset"],
-    ALLOWED_URI_REGEXP:
-      /^(?:\/(?!\/)|#|data:image\/(?:png|jpeg|webp);base64,)/i,
-  });
 function time(seconds: number) {
   const n = Math.max(0, Math.floor(seconds));
   return `${Math.floor(n / 60)
@@ -156,7 +136,7 @@ function Content({
   const container = useRef<HTMLDivElement>(null);
   const body = useMemo(() => {
     const el = document.createElement("div");
-    el.innerHTML = safeHTML(html);
+    el.innerHTML = sanitizeStudyHtml(html);
     return el;
   }, [html]);
   let offset = textOffset,
@@ -1485,7 +1465,7 @@ function SessionView({ item: initialItem, onExit, paperMode }: SessionProps) {
                     const row = rowMap.get(statement.rowId)!;
                     // Retain original content-surface offsets so existing highlights survive the layout change.
                     const prefix = document.createElement("div");
-                    prefix.innerHTML = safeHTML(statement.beforeHtml);
+                    prefix.innerHTML = sanitizeStudyHtml(statement.beforeHtml);
                     const offset = (prefix.textContent || "").replace(
                       /\.{6}/g,
                       "",

@@ -1,6 +1,7 @@
 import importlib.util
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -102,3 +103,26 @@ class ReleaseScopeTests(unittest.TestCase):
         later = self.commit("apps/web/src/example.css", "original fixture")
         with self.assertRaises(subprocess.CalledProcessError):
             scope.classify(self.root, self.base, later, self.base)
+
+    def test_shared_api_matches_api_imports_and_dockerfile(self):
+        imported = set()
+        for path in (ROOT / "services/api").rglob("*.mjs"):
+            text = path.read_text(encoding="utf-8")
+            for match in re.finditer(r"""from\s+['"]([^'"]*apps/web/[^'"]+)['"]""", text):
+                resolved = (path.parent / match.group(1)).resolve().relative_to(ROOT)
+                imported.add(resolved.as_posix())
+        self.assertEqual(imported, scope.SHARED_API)
+
+        dockerfile = (ROOT / "deploy/api.Dockerfile").read_text(encoding="utf-8")
+        copied = set(re.findall(r"apps/web/src/lib/[^\s]+", dockerfile))
+        self.assertEqual(copied, scope.SHARED_API)
+
+    def test_dockerignore_uses_default_deny_and_excludes_sensitive_paths(self):
+        lines = [
+            line.strip()
+            for line in (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        self.assertEqual(lines[0], "**")
+        for forbidden in ("!.local", "!config.local.json", "!.env", "!docs"):
+            self.assertFalse(any(line.startswith(forbidden) for line in lines))

@@ -96,8 +96,11 @@ export function buildGroups(input) {
           type === "0" &&
           typeof expected === "string" &&
           expected.includes("|");
-        // Only one unambiguous pair separator is automatically assessed.
-        const parts = compound ? expected.split("|").length : 1;
+        // Only one unambiguous pair separator with non-empty spellings on both sides is automatically assessed.
+        const parts = compound ? expected.split("|") : [];
+        const validCompound =
+          parts.length === 2 &&
+          parts.every((part) => part.split("/").some(normalizeAnswer));
         return {
           id: `${gi}:${ri}`,
           number,
@@ -107,12 +110,12 @@ export function buildGroups(input) {
           options,
           expected,
           weight,
-          slots: compound && parts === 2 ? 2 : 1,
+          slots: parts.length === 2 ? 2 : 1,
           solution: solutions[ri] || {},
           supported:
             Object.hasOwn(QUESTION_TYPES, type) &&
             expected != null &&
-            (!compound || parts === 2),
+            (!compound || validCompound),
         };
       });
       return {
@@ -173,6 +176,7 @@ export function assessRow(row, answer) {
     if (
       !Array.isArray(row.expected) ||
       row.expected.length !== row.weight ||
+      new Set(row.expected.map(String)).size !== row.weight ||
       row.expected.some((v) => !row.options.some((o) => o.value === String(v)))
     )
       return {
