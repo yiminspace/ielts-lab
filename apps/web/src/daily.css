@@ -220,8 +220,8 @@
   font-size: 12px;
 }
 .daily-passage-text mark {
-  color: var(--ink);
-  background: #ffe58a;
+  color: var(--vg-color-mark-text);
+  background: var(--vg-color-mark);
 }
 .daily-passage details p,
 .daily-message p,
@@ -576,6 +576,7 @@
 /* ---------- Segmented listening ---------- */
 .daily-listening {
   --ls-accent: var(--vg-color-accent);
+  --ls-accent-ink: var(--acc-ink);
   --ls-accent-soft: var(--vg-color-accent-soft);
   --ls-accent-text: var(--vg-color-accent-text);
   max-width: 1200px;
@@ -651,7 +652,7 @@
 .daily-listening .listening-primary {
   background: var(--ls-accent);
   border-color: var(--ls-accent);
-  color: var(--vg-color-filled-text, #fff);
+  color: var(--ls-accent-ink);
   font-weight: 600;
 }
 .daily-listening .listening-primary:hover:not(:disabled) {
@@ -760,7 +761,7 @@
   border-radius: 50%;
   background: var(--ls-accent);
   border-color: var(--ls-accent);
-  color: var(--vg-color-filled-text, #fff);
+  color: var(--ls-accent-ink);
 }
 .daily-listening .listening-play:hover {
   background: var(--ls-accent);

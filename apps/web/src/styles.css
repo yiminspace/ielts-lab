@@ -1472,29 +1472,29 @@ th {
 
 /* Raw archive values are identifiers, not verified Chinese difficulty levels. */
 .material-difficulty {
-  --difficulty-ink: #596272;
-  --difficulty-fill: #f1f3f6;
-  --difficulty-line: #dce1e8;
+  --difficulty-ink: var(--fg2);
+  --difficulty-fill: var(--bg2);
+  --difficulty-line: var(--line);
 }
 .material-difficulty[data-difficulty="0"] {
-  --difficulty-ink: #17634e;
-  --difficulty-fill: #eaf7f0;
-  --difficulty-line: #b9decb;
+  --difficulty-ink: var(--ok-fg);
+  --difficulty-fill: var(--ok-bg);
+  --difficulty-line: color-mix(in srgb, var(--ok) 36%, var(--bg1));
 }
 .material-difficulty[data-difficulty="1"] {
-  --difficulty-ink: #245eaa;
-  --difficulty-fill: #edf4ff;
-  --difficulty-line: #c5d8f5;
+  --difficulty-ink: color-mix(in srgb, var(--num) 82%, var(--fg));
+  --difficulty-fill: color-mix(in srgb, var(--num) 14%, var(--bg1));
+  --difficulty-line: color-mix(in srgb, var(--num) 34%, var(--bg1));
 }
 .material-difficulty[data-difficulty="2"] {
-  --difficulty-ink: #87520c;
-  --difficulty-fill: #fff5df;
-  --difficulty-line: #efd59c;
+  --difficulty-ink: var(--warn-fg);
+  --difficulty-fill: var(--warn-bg);
+  --difficulty-line: color-mix(in srgb, var(--warn) 36%, var(--bg1));
 }
 .material-difficulty[data-difficulty="3"] {
-  --difficulty-ink: #7543a1;
-  --difficulty-fill: #f5edfc;
-  --difficulty-line: #dfcaef;
+  --difficulty-ink: color-mix(in srgb, var(--uuid) 82%, var(--fg));
+  --difficulty-fill: color-mix(in srgb, var(--uuid) 14%, var(--bg1));
+  --difficulty-line: color-mix(in srgb, var(--uuid) 34%, var(--bg1));
 }
 .material-difficulty,
 .practice-frame .pf-identity .material-difficulty {

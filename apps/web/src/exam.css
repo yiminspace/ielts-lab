@@ -1190,11 +1190,11 @@
 }
 .exam-evidence-quote,
 .exam-evidence-note {
-  --evidence-color: light-dark(#17633f, #a0e3ba);
+  --evidence-color: var(--vg-color-success);
 }
 .exam-evidence-quote.distractor,
 .exam-evidence-note.distractor {
-  --evidence-color: light-dark(#8a471c, #ffbf88);
+  --evidence-color: var(--vg-color-warning);
 }
 .exam-evidence-quote {
   text-decoration: underline 2px var(--evidence-color);
