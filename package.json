@@ -9,7 +9,8 @@
     "start": "node services/api/index.mjs",
     "import": "node services/api/import.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "tsc -b",
+    "check": "tsc -b && npm run check:invariants",
+    "check:invariants": "node apps/web/scripts/check-invariants.mjs",
     "db:migrate": "node services/api/scripts/migrate.mjs",
     "db:import-progress": "node services/api/scripts/import-progress.mjs",
     "test:e2e": "playwright test",
@@ -19,7 +20,7 @@
   },
   "dependencies": {
     "@yiminlab/authkit": "0.3.13",
-    "@yiminlab/voyage": "0.19.0",
+    "@yiminlab/voyage": "0.19.1",
     "dompurify": "^3.2.7",
     "lucide-react": "^0.468.0",
     "marked": "18.2.0",

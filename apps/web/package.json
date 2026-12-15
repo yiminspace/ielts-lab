@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc -b ../../tsconfig.json && vite build --config ../../vite.config.ts",
+    "check:invariants": "node scripts/check-invariants.mjs",
     "dev": "vite --config ../../vite.config.ts"
   },
   "dependencies": {}
