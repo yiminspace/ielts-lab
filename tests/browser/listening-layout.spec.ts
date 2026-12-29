@@ -156,13 +156,60 @@ test("compact listening keeps the diagram next to a clickable matrix and preserv
   await expect(
     page.getByText("Review · 作答复盘", { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("radio", { name: "第 15 题，D", exact: true }),
-  ).toBeDisabled();
+  const submittedRadio = page.getByRole("radio", {
+    name: "第 15 题，D",
+    exact: true,
+  });
+  await expect(submittedRadio).toBeChecked();
+  await expect(submittedRadio).toBeEnabled();
   await expect(page.locator(".exam-matrix-feedback")).toHaveCount(6);
   await expect(page.locator(".exam-matrix-feedback").first()).toContainText(
     "正确答案",
   );
+  await expect(page.locator(".exam-matrix-feedback").first()).toContainText(
+    "答错",
+  );
+  const scoreBefore = await page
+    .locator(".exam-session-status > strong")
+    .textContent();
+  await expect
+    .poll(async () => {
+      const progress = await page.evaluate(async () =>
+        (await fetch("/api/progress")).json(),
+      );
+      return (
+        progress.attempts.length > 0 &&
+        progress.drafts["demo-listening"]?.submitted === true
+      );
+    })
+    .toBe(true);
+  const progressBefore = await page.evaluate(async () =>
+    (await fetch("/api/progress")).json(),
+  );
+  await page.getByRole("radio", { name: "第 15 题，B", exact: true }).check();
+  await expect(
+    page.getByRole("radio", { name: "第 15 题，B", exact: true }),
+  ).toBeChecked();
+  await expect(page.locator(".exam-matrix-feedback").first()).toContainText(
+    "答对",
+  );
+  await choices.getByRole("checkbox").nth(2).uncheck();
+  await choices.getByRole("checkbox").nth(0).check();
+  await expect(choices.getByRole("checkbox").nth(2)).toBeDisabled();
+  await expect(choices.locator(".exam-status")).toHaveText("答对");
+  await expect(page.locator(".exam-session-status > strong")).toHaveText(
+    scoreBefore!,
+  );
+  const progressAfter = await page.evaluate(async () =>
+    (await fetch("/api/progress")).json(),
+  );
+  expect({ ...progressAfter, updatedAt: undefined }).toEqual({
+    ...progressBefore,
+    updatedAt: undefined,
+  });
+  await page.reload();
+  await expect(submittedRadio).toBeChecked();
+  await expect(choices.getByRole("checkbox").nth(2)).toBeChecked();
 });
 
 test("mobile keeps the shell compact and confines the wide matrix to its own scroller", async ({

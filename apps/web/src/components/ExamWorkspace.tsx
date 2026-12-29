@@ -312,7 +312,7 @@ function InlineControl({
   slot = 0,
   answer,
   setAnswer,
-  disabled,
+  disabled = false,
   focused,
   status,
 }: {
@@ -320,7 +320,7 @@ function InlineControl({
   slot?: number;
   answer: string | string[] | undefined;
   setAnswer: (value: string | string[]) => void;
-  disabled: boolean;
+  disabled?: boolean;
   focused?: () => void;
   status?: string;
 }) {
@@ -452,6 +452,7 @@ function ExamSession({
   }, [item.id, reviewAttempt]);
   const [reviewing, setReviewing] = useState(!!reviewAttempt);
   const [answers, setAnswers] = useState<Answers>(saved.answers || {});
+  const [reviewAnswers, setReviewAnswers] = useState<Answers>({});
   const [flags, setFlags] = useState<string[]>(saved.flags || []);
   const [highlights, setHighlights] = useState<Highlight[]>(
     saved.highlights || [],
@@ -515,12 +516,25 @@ function ExamSession({
     submitted,
   });
   draft.current = { answers, flags, highlights, elapsed, submitted };
+  const displayAnswers = useMemo(
+    () => (submitted ? { ...answers, ...reviewAnswers } : answers),
+    [submitted, answers, reviewAnswers],
+  );
   const grade = useMemo<Grade | null>(
     () =>
       submitted && (!reviewing || reviewAttempt?.answers)
         ? gradeGroups(groups, answers)
         : null,
     [submitted, groups, answers, reviewing, reviewAttempt],
+  );
+  const reviewGrade = useMemo<Grade | null>(
+    () =>
+      grade
+        ? Object.keys(reviewAnswers).length
+          ? gradeGroups(groups, displayAnswers)
+          : grade
+        : null,
+    [grade, groups, displayAnswers, reviewAnswers],
   );
   const lines = useMemo(
     () => parseTranscript(data.listenDetail, duration),
@@ -735,7 +749,11 @@ function ExamSession({
     window.addEventListener("pointercancel", stop, { once: true });
   }
   function setAnswer(row: QuestionRow, value: string | string[]) {
-    if (submitted) return;
+    if (submitted) {
+      setReviewAnswers((old) => ({ ...old, [row.id]: value }));
+      setActive(row.id);
+      return;
+    }
     setAnswers((old) => ({ ...old, [row.id]: value }));
     setActive(row.id);
   }
@@ -913,6 +931,7 @@ function ExamSession({
     setSelectedSegments([]);
     setReviewing(false);
     setAnswers({});
+    setReviewAnswers({});
     setFlags([]);
     setElapsed(0);
     setSubmitted(false);
@@ -1017,7 +1036,7 @@ function ExamSession({
     part: "all" | "summary" | "details" = "all",
   ) {
     if (!grade) return null;
-    const result = grade.results.find((r) => r.id === row.id);
+    const result = reviewGrade?.results.find((r) => r.id === row.id);
     const status = result?.status || "manual";
     const transcriptReview = listening && lines.length > 0;
     const inlineReview =
@@ -1235,9 +1254,9 @@ function ExamSession({
 
   function choices(row: QuestionRow) {
     const multiple = row.type === "2";
-    const result = grade?.results.find((r) => r.id === row.id);
-    const selected = Array.isArray(answers[row.id])
-      ? (answers[row.id] as string[])
+    const result = reviewGrade?.results.find((r) => r.id === row.id);
+    const selected = Array.isArray(displayAnswers[row.id])
+      ? (displayAnswers[row.id] as string[])
       : [];
     return (
       <fieldset
@@ -1263,7 +1282,7 @@ function ExamSession({
         {row.options.map((o) => {
           const checked = multiple
             ? selected.includes(o.value)
-            : answers[row.id] === o.value;
+            : displayAnswers[row.id] === o.value;
           const expectedOption =
             result &&
             result.status !== "manual" &&
@@ -1283,10 +1302,7 @@ function ExamSession({
                 name={`${item.id}-${row.id}`}
                 value={o.value}
                 checked={checked}
-                disabled={
-                  submitted ||
-                  (multiple && !checked && selected.length >= row.weight)
-                }
+                disabled={multiple && !checked && selected.length >= row.weight}
                 onChange={() =>
                   setAnswer(
                     row,
@@ -1415,7 +1431,7 @@ function ExamSession({
                             <td
                               key={option.value}
                               className={
-                                answers[row.id] === option.value
+                                displayAnswers[row.id] === option.value
                                   ? "selected"
                                   : ""
                               }
@@ -1426,8 +1442,9 @@ function ExamSession({
                                   name={`${item.id}-${row.id}`}
                                   value={option.value}
                                   aria-label={`第 ${row.number} 题，${option.label}`}
-                                  checked={answers[row.id] === option.value}
-                                  disabled={submitted}
+                                  checked={
+                                    displayAnswers[row.id] === option.value
+                                  }
                                   onFocus={() => setActive(row.id)}
                                   onChange={() => setAnswer(row, option.value)}
                                 />
@@ -1467,7 +1484,7 @@ function ExamSession({
               inline
                 ? (index) => {
                     const slot = slotRows[index];
-                    const status = grade?.results.find(
+                    const status = reviewGrade?.results.find(
                       (r) => r.id === slot?.row.id,
                     )?.status;
                     const completed =
@@ -1482,9 +1499,8 @@ function ExamSession({
                       <InlineControl
                         row={slot.row}
                         slot={slot.slot}
-                        answer={answers[slot.row.id]}
+                        answer={displayAnswers[slot.row.id]}
                         setAnswer={(v) => setAnswer(slot.row, v)}
-                        disabled={submitted}
                         status={status}
                         focused={() => setActive(slot.row.id)}
                       />
@@ -1538,10 +1554,10 @@ function ExamSession({
                           key={i}
                           row={row}
                           slot={i}
-                          answer={answers[row.id]}
-                          disabled={submitted}
+                          answer={displayAnswers[row.id]}
                           status={
-                            grade?.results.find((r) => r.id === row.id)?.status
+                            reviewGrade?.results.find((r) => r.id === row.id)
+                              ?.status
                           }
                           setAnswer={(v) => setAnswer(row, v)}
                           focused={() => setActive(row.id)}
@@ -1798,8 +1814,8 @@ function ExamSession({
           <span className="exam-nav-label">Questions</span>
           <div className="exam-number-list" ref={navigation}>
             {rows.map((row) => {
-              const result = grade?.results.find((r) => r.id === row.id);
-              const answer = answers[row.id];
+              const result = reviewGrade?.results.find((r) => r.id === row.id);
+              const answer = displayAnswers[row.id];
               const filled = Array.isArray(answer)
                 ? answer.some(Boolean)
                 : !!answer;
