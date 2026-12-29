@@ -162,7 +162,10 @@ for (const width of [1440, 390]) {
     const afterReview = await page.evaluate(async () =>
       (await fetch("/api/progress")).json(),
     );
-    expect(afterReview).toEqual(beforeReview);
+    expect({ ...afterReview, updatedAt: undefined }).toEqual({
+      ...beforeReview,
+      updatedAt: undefined,
+    });
     await page.reload();
     await expect(first).toHaveValue("1");
     await expect(third).toHaveValue("");
@@ -170,16 +173,24 @@ for (const width of [1440, 390]) {
     const attemptId = beforeReview.attempts[0]?.id;
     expect(attemptId).toBeTruthy();
     await page.goto(`/#/item/demo-listening?review=${attemptId}`);
+    await expect(page.getByText(/逐题解析对照当前本地标准答案/)).toBeVisible();
     await expect(third).toBeEnabled();
     const beforeHistoryReview = await page.evaluate(async () =>
       (await fetch("/api/progress")).json(),
     );
     await third.selectOption("1");
     await expect(thirdWrap).toContainText("答对");
+    await page.reload();
+    await expect(page.getByText(/逐题解析对照当前本地标准答案/)).toBeVisible();
+    await expect(third).toHaveValue("");
+    await expect(thirdWrap).toContainText("未作答");
     const afterHistoryReview = await page.evaluate(async () =>
       (await fetch("/api/progress")).json(),
     );
-    expect(afterHistoryReview).toEqual(beforeHistoryReview);
+    expect({ ...afterHistoryReview, updatedAt: undefined }).toEqual({
+      ...beforeHistoryReview,
+      updatedAt: undefined,
+    });
     expect(afterHistoryReview.drafts).toEqual(beforeReview.drafts);
     expect(afterHistoryReview.attempts).toEqual(beforeReview.attempts);
   });

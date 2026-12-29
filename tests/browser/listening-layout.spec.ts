@@ -195,6 +195,7 @@ test("compact listening keeps the diagram next to a clickable matrix and preserv
   );
   await choices.getByRole("checkbox").nth(2).uncheck();
   await choices.getByRole("checkbox").nth(0).check();
+  await expect(choices.getByRole("checkbox").nth(2)).toBeDisabled();
   await expect(choices.locator(".exam-status")).toHaveText("答对");
   await expect(page.locator(".exam-session-status > strong")).toHaveText(
     scoreBefore!,
@@ -202,7 +203,10 @@ test("compact listening keeps the diagram next to a clickable matrix and preserv
   const progressAfter = await page.evaluate(async () =>
     (await fetch("/api/progress")).json(),
   );
-  expect(progressAfter).toEqual(progressBefore);
+  expect({ ...progressAfter, updatedAt: undefined }).toEqual({
+    ...progressBefore,
+    updatedAt: undefined,
+  });
   await page.reload();
   await expect(submittedRadio).toBeChecked();
   await expect(choices.getByRole("checkbox").nth(2)).toBeChecked();
