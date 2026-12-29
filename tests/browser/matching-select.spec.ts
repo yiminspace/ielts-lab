@@ -111,9 +111,76 @@ for (const width of [1440, 390]) {
     });
     await page.getByRole("button", { name: "交卷检查", exact: true }).click();
     await page.getByRole("button", { name: "确认交卷", exact: true }).click();
-    await expect(first).toBeDisabled();
+    await expect(first).toBeEnabled();
     await expect(
       first.locator("..").locator(".matching-select-value"),
     ).toHaveText("B");
+    await expect(page.locator(".exam-session-status > strong")).toHaveText(
+      "2 / 6",
+    );
+    await expect
+      .poll(async () => {
+        const progress = await page.evaluate(async () =>
+          (await fetch("/api/progress")).json(),
+        );
+        return (
+          progress.attempts.length > 0 &&
+          progress.drafts["demo-listening"]?.submitted === true
+        );
+      })
+      .toBe(true);
+    const beforeReview = await page.evaluate(async () =>
+      (await fetch("/api/progress")).json(),
+    );
+    const third = page.getByRole("combobox", {
+      name: "第 17 题答案",
+      exact: true,
+    });
+    const thirdWrap = page.locator("#question-0\\:2");
+    await expect(third).toBeEnabled();
+    await expect(third).toHaveValue("");
+    await expect(thirdWrap).toContainText("未作答");
+    await third.selectOption("0");
+    await expect(
+      third.locator("..").locator(".matching-select-value"),
+    ).toHaveText("A");
+    await expect(thirdWrap).toContainText("答错");
+    await third.selectOption("1");
+    await expect(
+      third.locator("..").locator(".matching-select-value"),
+    ).toHaveText("B");
+    await expect(thirdWrap).toContainText("答对");
+    await expect(page.locator(".exam-session-status > strong")).toHaveText(
+      "2 / 6",
+    );
+    await page
+      .getByRole("button", { name: "查看第 17 题解析", exact: true })
+      .click();
+    await expect(page.locator("#solution-0\\:2")).toContainText(
+      "你的答案：未作答",
+    );
+    const afterReview = await page.evaluate(async () =>
+      (await fetch("/api/progress")).json(),
+    );
+    expect(afterReview).toEqual(beforeReview);
+    await page.reload();
+    await expect(first).toHaveValue("1");
+    await expect(third).toHaveValue("");
+    await expect(thirdWrap).toContainText("未作答");
+    const attemptId = beforeReview.attempts[0]?.id;
+    expect(attemptId).toBeTruthy();
+    await page.goto(`/#/item/demo-listening?review=${attemptId}`);
+    await expect(third).toBeEnabled();
+    const beforeHistoryReview = await page.evaluate(async () =>
+      (await fetch("/api/progress")).json(),
+    );
+    await third.selectOption("1");
+    await expect(thirdWrap).toContainText("答对");
+    const afterHistoryReview = await page.evaluate(async () =>
+      (await fetch("/api/progress")).json(),
+    );
+    expect(afterHistoryReview).toEqual(beforeHistoryReview);
+    expect(afterHistoryReview.drafts).toEqual(beforeReview.drafts);
+    expect(afterHistoryReview.attempts).toEqual(beforeReview.attempts);
   });
 }
